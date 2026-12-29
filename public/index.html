@@ -1,0 +1,104 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FITNESS PRO</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#141619;--card:#1d2024;--line:#30353b;--tx:#f4f4f2;--mut:#a4a9b0;--ac:#ff6a1f;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Barlow,system-ui,sans-serif}
+main,header{max-width:900px;margin:auto;padding:16px}header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1,h2,h3,.big,.logo{font-family:'Barlow Condensed',sans-serif;line-height:1.05;margin:.2em 0 .4em}h1{font-size:clamp(44px,11vw,92px)}h2{font-size:34px;margin-top:1em}h3{font-size:23px}.logo{font-size:26px;margin:0}
+nav{display:flex;flex-wrap:wrap;gap:4px}nav a{color:var(--mut);text-decoration:none;padding:6px 10px}nav a.on{color:var(--tx);border-bottom:2px solid var(--ac)}
+.btn{background:var(--ac);color:#141619;border:0;border-radius:4px;padding:12px 18px;font:600 16px Barlow,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}.sec{background:none;color:var(--tx);border:1px solid var(--line)}
+.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px}.g .card{margin:0}
+.big{font-size:40px}.m{color:var(--mut);font-size:14px}
+label{display:block;font-size:14px;color:var(--mut)}input,select,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:9px;font:inherit}input[type=checkbox]{width:auto;margin-right:6px}
+.bar{height:8px;background:var(--line)}.bar i{display:block;height:100%;background:var(--ac)}svg{width:100%;height:auto}:focus-visible{outline:2px solid var(--ac)}
+</style></head><body><header><p class="logo">FITNESS PRO</p><nav id="nav"></nav></header><main id="app">Carregando…</main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S={p:null,logs:[],w:[]},mes=1,queue=Promise.resolve();
+const hoje=()=>new Date().toLocaleDateString('sv');
+let logado=false;
+async function api(url,method='GET',body){const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body&&JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(Error(j.erro||'Falha no servidor.'),{status:r.status});return j}
+async function init(){try{const {dados}=await api('/api/dados');S=dados||{p:null,logs:[],w:[]};logado=true;if(S.p)mes=mesAtual()}catch(e){logado=false;if(e.status!=401){$('#app').textContent='Sem conexão com o servidor. Recarregue a página.';return}}render()}
+function save(){const copia=JSON.parse(JSON.stringify(S));queue=queue.then(()=>api('/api/dados','PUT',copia)).catch(e=>{if(e.status==401){logado=false;render()}aviso('Não foi possível salvar. Tente registrar de novo.')})}
+const telaLogin=()=>`<h2>Entrar no FITNESS PRO</h2><form id="login" class="card"><label>E-mail<input name="email" type="email" autocomplete="email" required></label><label>Senha (mínimo 8 caracteres)<input name="senha" type="password" minlength="8" maxlength="72" autocomplete="current-password" required></label><p><button class="btn" value="login">Entrar</button> <button class="btn sec" value="cadastro">Criar conta</button></p></form>`;
+const aviso=t=>$('#app').insertAdjacentHTML('afterbegin',`<div class="card" role="alert">${t}</div>`);
+// [nome, grupo, requisito (g=academia,d=halteres,e=elástico,b=barra), articulação sensível, músculos, execução]
+const EX=`Supino reto|peito|g|ombro|Peitoral, tríceps|Escápulas apoiadas; desça a barra com controle
+Supino inclinado com halteres|peito|d|ombro|Peitoral superior|Banco inclinado, punhos alinhados
+Crucifixo na máquina|peito|g||Peitoral|Cotovelos levemente flexionados
+Flexão (joelhos no chão se preciso)|peito|||Peitoral, tríceps, core|Corpo alinhado, desça até onde controlar
+Puxada frontal|costas|g||Dorsais, bíceps|Leve a barra ao alto do peito
+Remada com halteres|costas|d||Dorsais, romboides|Coluna neutra, cotovelo para trás
+Remada com elástico|costas|e||Dorsais|Junte as escápulas
+Barra fixa assistida|costas|b|ombro|Dorsais, bíceps|Suba sem balançar
+Anjo invertido no chão|costas|||Parte superior das costas|De bruços, deslize os braços devagar
+Leg press|perna|g|joelho|Quadríceps, glúteos|Não trave os joelhos
+Agachamento goblet|perna|d|joelho|Quadríceps, glúteos|Peso junto ao peito, pés firmes
+Agachamento livre|perna||joelho|Quadríceps, glúteos|Quadril para trás, joelhos seguem os pés
+Ponte de glúteos|posterior|||Glúteos, posteriores|Suba o quadril sem arquear a lombar
+Mesa flexora|posterior|g||Posteriores de coxa|Movimento lento, quadril apoiado
+Levantamento terra romeno|posterior|d|lombar|Posteriores, glúteos|Coluna neutra, peso perto das pernas
+Desenvolvimento com halteres|ombro|d|ombro|Deltoides|Não arqueie as costas
+Elevação lateral com elástico|ombro|e|ombro|Deltoides|Suba até a linha dos ombros
+Rosca direta|biceps|d||Bíceps|Cotovelos junto ao corpo
+Rosca com elástico|biceps|e||Bíceps|Desça devagar
+Tríceps pulley|triceps|g||Tríceps|Só o antebraço se move
+Tríceps francês|triceps|d|ombro|Tríceps|Cotovelos apontando para cima
+Tríceps no banco|triceps||ombro|Tríceps|Desça pouco, ombros baixos
+Dead bug|core|||Abdômen profundo|Lombar encostada no chão
+Prancha|core|||Abdômen, lombar|Conte segundos no lugar de repetições
+Bicicleta ergométrica (min)|cardio|g||Cardiorrespiratório|Ritmo em que ainda consegue falar
+Caminhada rápida (min)|cardio|||Cardiorrespiratório|Ritmo em que ainda consegue falar`.split('\n').map(l=>l.split('|'));
+const MESES=['Adaptação','Evolução','Intensificação','Consolidação'],FOCO=['Aprender a execução e criar rotina. Termine as séries com folga.','Subir repetições e, depois, um pouco a carga.','Mais uma série e carga maior só com boa execução.','Ajustar volume, avaliar resultados e preparar o próximo ciclo.'];
+function plano(m){const p=S.p,n=+p.dias;
+let sp=n<4?[['Corpo inteiro A','perna peito costas core ombro biceps'],['Corpo inteiro B','posterior costas peito core triceps perna'],['Corpo inteiro C','perna ombro costas posterior peito core']]:n==4?[['Superior A','peito costas ombro biceps triceps core'],['Inferior A','perna posterior core perna posterior cardio'],['Superior B','costas peito ombro triceps biceps core'],['Inferior B','posterior perna core posterior perna cardio']]:[['Peito e tríceps','peito peito peito triceps triceps core'],['Costas e bíceps','costas costas costas biceps biceps core'],['Pernas','perna posterior perna posterior core cardio'],['Ombros e core','ombro ombro core core cardio peito'],['Corpo inteiro','perna peito costas posterior ombro core'],['Condicionamento','cardio core perna costas peito core']];
+const ok=e=>(p.local=='academia'||!e[2]||(e[2]!='g'&&p.eq.includes(e[2])))&&!p.lim.includes(e[3]);
+const q=Math.max(3,Math.min(6,Math.floor(p.tempo/10)));
+return sp.slice(0,n).map(([t,g])=>{const used=[];let gs=g.split(' ');if(/Emag|Condic|saúde/.test(p.obj))gs.splice(q-1,0,'cardio');
+gs.forEach(x=>{if(used.length<q){const e=EX.find(e=>e[1]==x&&ok(e)&&!used.includes(e));if(e)used.push(e)}});return{t,ex:used}})}
+function presc(e){const p=S.p;if(e[1]=='cardio')return[1,['10','12','15','15'][mes-1]+' min','—'];if(e[0]=='Prancha')return[3,['15','20','30','30'][mes-1]+' s','45 s'];
+const s=(p.nivel=='Iniciante'?2:3)+(mes==3?1:0),hip=/Hiper|massa/.test(p.obj);return[s,hip?['10','10–12','8–12','10–12'][mes-1]:['10–12','12–15','12–15','12–15'][mes-1],hip?'90 s':'60 s']}
+const dias=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5),mesDe=d=>Math.min(4,Math.floor(dias(S.p.ini,d)/28)+1),mesAtual=()=>mesDe(hoje());
+const doMes=m=>S.logs.filter(l=>l.m==m),pct=m=>Math.min(100,Math.round(doMes(m).length/(S.p.dias*4)*100));
+const imc=kg=>kg/(S.p.alt/100)**2;
+const classe=v=>S.p.idade<18?'Não se aplica a menores de 18':v<18.5?'Abaixo do peso':v<25?'Faixa adequada':v<30?'Sobrepeso':'Obesidade';
+const card=(t,v,s='')=>`<div class="card"><div class="m">${t}</div><div class="big">${v}</div><div class="m">${s}</div></div>`;
+function linha(v,t){if(v.length<2)return`<div class="card"><h3>${t}</h3><p class="m">Registre pelo menos duas medições para ver o gráfico.</p></div>`;const a=Math.min(...v),b=Math.max(...v),pts=v.map((y,i)=>`${10+i*380/(v.length-1)},${100-(y-a)/(b-a||1)*80}`).join(' ');return`<div class="card"><h3>${t}</h3><svg viewBox="0 0 400 115" role="img" aria-label="${t}"><polyline points="${pts}" fill="none" stroke="var(--ac)" stroke-width="3"/></svg><div class="m">De ${v[0]} para ${v.at(-1)}</div></div>`}
+const barra=(t,v)=>`<p>${t}: ${v}%</p><div class="bar"><i style="width:${v}%"></i></div>`;
+const V={
+inicio:()=>`<h1>Sua evolução começa com um plano.</h1><p>Avaliação física, quatro meses de treino e acompanhamento do que você realmente fez.</p><a class="btn" href="#avaliacao">COMEÇAR MINHA TRANSFORMAÇÃO</a>
+<h2>Como funciona</h2><div class="g">${['1. Informe seus dados|Peso, altura, objetivo, rotina e limitações.','2. Receba o plano|Exercícios ajustados ao local, equipamentos e nível.','3. Registre e acompanhe|Treinos, cargas, peso e relatório mensal.'].map(x=>x.split('|')).map(([a,b])=>`<div class="card"><h3>${a}</h3>${b}</div>`).join('')}</div>
+<h2>Exemplo de acompanhamento</h2>${linha([82,81.4,81.1,80.2,79.8],'Peso em kg (dados fictícios)')}
+<h2>Depoimentos de exemplo</h2><p class="m">Textos ilustrativos, não são avaliações reais.</p><div class="g"><div class="card">“Saber o que fazer em cada dia me ajudou a manter a rotina.”</div><div class="card">“Anotar as cargas mostrou um progresso que eu não percebia.”</div></div>`,
+avaliacao:()=>{const p=S.p||{eq:[],lim:[],dias:3,tempo:45};const inp=(n,l,a)=>`<label>${l}<input name="${n}" value="${esc(p[n])}" ${a}></label>`,sel=(n,l,o)=>`<label>${l}<select name="${n}">${o.split(',').map(x=>`<option ${p[n]==x?'selected':''}>${x}</option>`).join('')}</select></label>`,chk=(n,o)=>o.map(([v,l])=>`<label><input type="checkbox" name="${n}" value="${v}" ${p[n].includes(v)?'checked':''}>${l}</label>`).join('');
+return`<h2>Avaliação física</h2><form id="f"><div class="g">${inp('nome','Nome','required')}${inp('idade','Idade','type=number min=14 max=90 required')}${sel('sexo','Sexo (opcional)','Prefiro não informar,Feminino,Masculino')}${inp('peso','Peso atual (kg)','type=number step=0.1 min=30 max=300 required')}${inp('alt','Altura (cm)','type=number min=120 max=230 required')}${sel('obj','Objetivo','Emagrecimento,Hipertrofia muscular,Ganho de massa muscular,Definição muscular,Condicionamento físico,Manutenção do peso,Saúde e qualidade de vida')}${sel('nivel','Nível','Iniciante,Intermediário,Avançado')}${inp('dias','Dias por semana','type=number min=1 max=6 required')}${inp('tempo','Minutos por treino','type=number min=20 max=120 required')}${sel('local','Local','academia,casa,ao ar livre')}</div>
+<p>Equipamentos (fora da academia)</p>${chk('eq',[['d','Halteres'],['e','Elástico'],['b','Barra fixa']])}<p>Limitações</p>${chk('lim',[['joelho','Joelho'],['ombro','Ombro'],['lombar','Lombar']])}${inp('obs','Outras lesões ou condições','')}<p><button class="btn">Gerar meu plano</button></p></form>`},
+plano:()=>`<h2>Plano de 4 meses</h2><nav>${MESES.map((n,i)=>`<button class="btn ${mes==i+1?'':'sec'}" data-mes="${i+1}">Mês ${i+1}: ${n}</button>`).join('')}</nav><p>${FOCO[mes-1]}</p>${barra('Concluído neste mês',pct(mes))}
+<p class="m">Exemplo inicial. Pare se sentir dor e peça orientação a um profissional de educação física.${S.p.obs||S.p.lim.length||S.p.idade<18||S.p.idade>=65?' <b>Pelo seu perfil, busque liberação e supervisão antes de começar.</b>':''}</p>
+${plano().map((d,i)=>`<form class="card treino" data-i="${i}"><h3>Treino ${i+1}: ${d.t}</h3>${d.ex.map(e=>{const[s,r,d2]=presc(e);return`<p><b>${e[0]}</b>: ${s} × ${r}, descanso ${d2}<br><span class="m">${e[4]}. ${e[5]}.</span>${e[2]&&e[1]!='cardio'?`<input type="number" step="0.5" min="0" name="${e[0]}" placeholder="Carga usada (kg), opcional">`:''}</p>`}).join('')}<button class="btn" ${mes!=mesAtual()?'disabled':''}>${mes!=mesAtual()?'Disponível para registro no mês '+mes:'Concluir treino de hoje'}</button></form>`).join('')}`,
+evolucao:()=>{const p=S.p,w=S.w,u=w.at(-1).kg,v=imc(u),n=S.logs.length,m=mesAtual();
+const sem=[...Array(8)].map((_,i)=>S.logs.filter(l=>Math.floor(dias(l.d,hoje())/7)==7-i).length);
+return`<h2>${esc(p.nome)}, seu painel</h2><div class="g">${card('Peso inicial',w[0].kg+' kg')}${card('Peso atual',u+' kg')}${card('Altura',p.alt+' cm')}${card('IMC',v.toFixed(1),classe(v))}${card('Treinos concluídos',n)}${card('Frequência planejada',p.dias+'× / semana',p.nivel)}</div>
+<p>Objetivo: <b>${p.obj}</b>. Treino em ${p.local}, ${p.tempo} min.</p><p class="m">O IMC é só um indicador geral. Ele não mede gordura nem músculo e não é diagnóstico.</p>
+<form id="med" class="card"><h3>Nova medição</h3><div class="g"><label>Peso (kg)<input name="kg" type="number" step="0.1" min="30" max="300" required></label><label>Cintura (cm), opcional<input name="cin" type="number" step="0.5" min="40" max="200"></label></div><p><button class="btn">Salvar medição</button></p></form>
+${linha(w.map(x=>x.kg),'Peso (kg)')}${linha(w.filter(x=>x.cin).map(x=>x.cin),'Cintura (cm)')}
+<div class="card"><h3>Treinos por semana (últimas 8)</h3><svg viewBox="0 0 400 100" role="img" aria-label="Treinos por semana">${sem.map((q,i)=>`<rect x="${i*50+10}" y="${80-Math.min(q,7)*11}" width="30" height="${Math.min(q,7)*11}" fill="var(--ac)"/><text x="${i*50+25}" y="96" fill="currentColor" text-anchor="middle">${q}</text>`).join('')}</svg>${barra('Planejamento total',Math.round([1,2,3,4].reduce((a,i)=>a+pct(i),0)/4))}</div>
+<h3>Metas e conquistas (nível ${1+Math.floor(n/10)})</h3>${[['Primeiro treino',n,1],['12 treinos',n,12],['48 treinos',n,48],['Meta da semana',sem[7],+p.dias],['4 avaliações registradas',w.length,4],['10 cargas anotadas',S.logs.reduce((a,l)=>a+Object.keys(l.c).length,0),10]].map(([t,a,b])=>barra(t+(a>=b?' ✓':''),Math.min(100,Math.round(a/b*100)))).join('')}
+<h3>Relatórios mensais</h3>${[...Array(m)].map((_,i)=>{const k=i+1,q=doMes(k).length,ws=w.filter(x=>mesDe(x.d)==k),f=pct(k);return`<div class="card"><b>Mês ${k}: ${MESES[i]}${k==m&&dias(p.ini,hoje())<112?' (parcial)':''}</b><p>${q} treinos, ${f}% do planejado. Peso: ${ws.length>1?(ws.at(-1).kg-ws[0].kg).toFixed(1)+' kg de variação':'dados insuficientes'}.${k>1?` Em relação ao mês anterior: ${q-doMes(k-1).length>=0?'+':''}${q-doMes(k-1).length} treinos.`:''}</p><p>Ponto positivo: ${f>=75?'boa constância.':q?'você começou a registrar.':'ainda sem registros.'}<br>Atenção: ${f<75?'frequência abaixo de 75% do plano.':'descanso e execução.'}<br>Próximo ciclo: ${f<75?'escolha dias e horários realistas antes de aumentar a carga.':'progrida a carga aos poucos, mantendo a técnica.'}</p></div>`}).join('')}
+<h3>Histórico de avaliações</h3>${w.map(x=>`<div>${x.d.split('-').reverse().join('/')}: ${x.kg} kg, IMC ${imc(x.kg).toFixed(1)}${x.cin?', cintura '+x.cin+' cm':''}</div>`).join('')}`},
+nutricao:()=>`<h2>Alimentação e hábitos</h2><div class="g">${[['Prato equilibrado','Verduras e legumes, uma fonte de proteína, um carboidrato e um pouco de gordura boa.'],['Sugestões','Café: cuscuz com ovo e fruta. Almoço: arroz, feijão, frango ou peixe e salada. Lanche: iogurte e banana. Jantar: sopa de legumes com carne ou lentilha.'],['Proteínas','Ajudam a reparar músculos: ovos, carnes, leite, feijão.'],['Carboidratos','Fornecem energia: arroz, frutas, raízes, aveia.'],['Gorduras','Necessárias ao corpo: azeite, castanhas, abacate.'],['Água e sono','Beba ao longo do dia, mais no calor e no treino. Durma regularmente.']].map(([a,b])=>`<div class="card"><h3>${a}</h3>${b}</div>`).join('')}</div><p class="m">Conteúdo educativo. Para um plano alimentar individual, procure um nutricionista.</p>`};
+function render(){let r=location.hash.slice(1);if(!V[r])r='inicio';if(!S.p&&(r=='plano'||r=='evolucao'))r='avaliacao';
+$('#nav').innerHTML=Object.entries({inicio:'Início',avaliacao:'Avaliação',plano:'Treinos',evolucao:'Evolução',nutricao:'Nutrição'}).map(([k,n])=>`<a href="#${k}" class="${k==r?'on':''}">${n}</a>`).join('');
+if(!logado){$('#nav').innerHTML='';$('#app').innerHTML=telaLogin();return}
+$('#nav').insertAdjacentHTML('beforeend','<a href="#" id="sair">Sair</a>');$('#app').innerHTML=V[r]()}
+$('#nav').addEventListener('click',async e=>{if(e.target.id!='sair')return;e.preventDefault();try{await queue;await api('/api/logout','POST');location.href='/'}catch(x){aviso('Não foi possível sair. Tente de novo.')}});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+$('#app').addEventListener('click',e=>{const m=e.target.dataset.mes;if(m){mes=+m;render()}});
+$('#app').addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=new FormData(f);
+if(f.id=='login'){api('/api/'+(e.submitter?.value||'login'),'POST',Object.fromEntries(d)).then(init).catch(x=>aviso(esc(x.message)));return}
+if(f.id=='f'){const p=Object.fromEntries(d);p.eq=d.getAll('eq');p.lim=d.getAll('lim');p.ini=S.p?.ini||hoje();S.p=p;S.w=S.w.filter(x=>x.d!=hoje()).concat({d:hoje(),kg:+p.peso});save();mes=mesAtual();location.hash='plano'}
+else if(f.id=='med'){S.w=S.w.filter(x=>x.d!=hoje()).concat({d:hoje(),kg:+d.get('kg'),cin:+d.get('cin')||0});S.p.peso=d.get('kg');save();render()}
+else{const i=+f.dataset.i;if(S.logs.some(l=>l.d==hoje()&&l.i==i))return aviso('Esse treino já foi registrado hoje.'),scrollTo(0,0);S.logs.push({d:hoje(),i,m:mes,c:Object.fromEntries([...d].filter(x=>x[1]))});save();render();aviso('Treino concluído e registrado.');scrollTo(0,0)}});
+init();
+</script></body></html>
