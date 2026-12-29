@@ -1,8 +1,11 @@
 const express = require('express'), bcrypt = require('bcryptjs'), crypto = require('crypto'), path = require('path');
 const { createClient } = require('@libsql/client');
 
-if (process.env.VERCEL && !process.env.TURSO_DATABASE_URL) throw new Error('Configure TURSO_DATABASE_URL e TURSO_AUTH_TOKEN na Vercel.');
-const db = createClient({ url: process.env.TURSO_DATABASE_URL || 'file:fitness.db', authToken: process.env.TURSO_AUTH_TOKEN });
+// aceita os nomes com ou sem o prefixo que a Vercel adiciona (ex.: STORAGE_TURSO_DATABASE_URL)
+const env = nome => process.env[nome] || process.env[Object.keys(process.env).find(k => k.endsWith('_' + nome))];
+const URL_BANCO = env('TURSO_DATABASE_URL'), TOKEN = env('TURSO_AUTH_TOKEN');
+if (process.env.VERCEL && !URL_BANCO) throw new Error('Conecte o banco Turso ao projeto na Vercel.');
+const db = createClient({ url: URL_BANCO || 'file:fitness.db', authToken: TOKEN });
 const sql = async (q, ...args) => db.execute({ sql: q, args });
 let pronto;
 const preparar = () => pronto ||= db.batch([
